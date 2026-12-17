@@ -137,8 +137,9 @@ Cloud sensors, when enabled, are read every 10 minutes by default (see above).
 
 For five-speed units, Home Assistant uses the optional cloud status to distinguish adjacent
 speeds when the local adapter omits `Set_FanExtend`. The cloud's primary fan code must
-agree with the local reading. If the exact speed is ambiguous, the current fan mode
-is unknown until a usable reading arrives. Fan commands still go directly to the unit.
+agree with the local reading. If the exact speed is ambiguous, the last known speed is kept
+while the primary fan code is unchanged; otherwise the current fan mode is unknown until a
+usable reading arrives. Fan commands still go directly to the unit.
 Changes made on the physical remote or in the Daikin app may take until the next cloud poll to appear.
 
 ## Automation examples
@@ -190,7 +191,8 @@ automation:
   see the unit's DHCP traffic. Entering the IP by hand always works.
 - One account login per unit during setup (Home Assistant creates one config entry per flow).
 - Some adapters omit `Set_FanExtend` from local replies. Without a recent matching cloud reading,
-  Home Assistant cannot distinguish speeds 1 and 2 or speeds 4 and 5.
+  Home Assistant cannot distinguish speeds 1 and 2 or speeds 4 and 5. It keeps the last known
+  speed, so a change between those pairs on the physical remote goes unnoticed.
 - Heat mode and five-speed commands from Home Assistant have not been verified on the test unit.
 
 ## Troubleshooting

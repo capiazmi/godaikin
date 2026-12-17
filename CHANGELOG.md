@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.2
+
+- Keep showing the selected five-speed fan mode when the local adapter omits `Set_FanExtend`. 0.8.1 showed it as unknown until the next cloud poll, or permanently without **Cloud sensors**.
+- A recent matching cloud reading still takes precedence, and the remembered speed is dropped when the unit reports a different primary fan code. The speed is unknown after a restart until it is set or read exactly.
+
 ## 0.8.1
 
 - Fixed five-speed readback when the local adapter omits `Set_FanExtend`. With **Cloud sensors** enabled, Home Assistant uses a recent cloud reading when its primary fan code matches the local code.
