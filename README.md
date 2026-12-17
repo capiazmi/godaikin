@@ -5,12 +5,14 @@
 [![Validate](https://github.com/smurmann/godaikin/actions/workflows/validate.yml/badge.svg)](https://github.com/smurmann/godaikin/actions/workflows/validate.yml)
 [![HACS](https://img.shields.io/badge/HACS-custom-41BDF5.svg)](https://hacs.xyz)
 
-Cloud-free Home Assistant integration for Daikin air conditioners that are normally driven by
+Local-first Home Assistant integration for Daikin air conditioners that are normally driven by
 the **GO DAIKIN** app (Daikin Malaysia, Singapore and Indonesia; package `my.com.daikin.app`).
 
 Home Assistant talks to the unit over your LAN using the same protocol the app uses when the
 phone is at home: UDP discovery on port 61244 and an AES-encrypted JSON channel on TCP 7002.
-The cloud is contacted exactly once, during setup, to obtain the per-unit key.
+The GO DAIKIN sign-in retrieves the per-unit key during setup. Optional cloud polling adds sensor
+readings and can resolve the exact fan speed when the local adapter reports only a speed band.
+See the [changelog](CHANGELOG.md) for release history.
 [docs/PROTOCOL.md](docs/PROTOCOL.md) documents how the protocol was recovered from the app and
 which behaviour has been verified on real units.
 
@@ -23,7 +25,7 @@ the rule-by-rule status is in [`quality_scale.yaml`](custom_components/godaikin/
 | Works | Notes |
 |---|---|
 | ✅ Daikin split units paired with the GO DAIKIN app via the Daikin Wi‑Fi adapter (module MAC prefixes `38:E7:C0`, `A8:16:9D`), adapter firmware V1.2.x | Verified on two units |
-| ✅ 3‑speed and 5‑speed handset variants | 5‑speed table is taken from the app; not yet seen on hardware |
+| ✅ 3‑speed and 5‑speed handset variants | Five-speed readback verified on a V1.2.4 adapter with cloud polling enabled |
 | ❌ Daikin purifiers / humidifiers in the same app ("GPF" units) | Different, unauthenticated HTTP protocol; see PROTOCOL.md §5 |
 | ❌ Daikin units from other regions (Onecta, Daikin Smart AC, BRP069/BRP072 adapters) | Different apps and protocols; use the core `daikin` integration or Faikin |
 
@@ -60,12 +62,13 @@ download with the key redacted.
 
 ### HACS (recommended)
 
-1. HACS → Integrations → ⋮ → *Custom repositories* → add `https://github.com/smurmann/godaikin`, category *Integration*.
+1. HACS → Integrations → ⋮ → *Custom repositories* → paste the URL of this GitHub repository and select *Integration*.
 2. Install **GO DAIKIN** and restart Home Assistant.
 
 ### Manual
 
-Copy `custom_components/godaikin` into your `config/custom_components/` and restart.
+Download the source archive from this repository’s **Releases** tab. Copy
+`custom_components/godaikin` into your `config/custom_components/` and restart Home Assistant.
 
 ## Setup
 
@@ -123,7 +126,7 @@ How it is kept safe and cheap:
 - One cloud request returns every unit on the account, so entries on the same account share a
   single poll and a single session. Default interval 10 minutes, minimum 5: at most 288
   requests a day for the whole account, well under what the app itself generates.
-- A cloud outage only makes the cloud sensors unavailable; local control keeps working.
+- During a cloud outage, cloud sensors and exact fan readback may be unavailable. Local control keeps working.
 
 ## Data updates
 
@@ -186,8 +189,9 @@ automation:
 - UDP discovery is a broadcast and does not cross VLANs; DHCP discovery needs Home Assistant to
   see the unit's DHCP traffic. Entering the IP by hand always works.
 - One account login per unit during setup (Home Assistant creates one config entry per flow).
-- The 5‑speed fan mapping and heat mode come from the app's code and have not been exercised on
-  hardware yet.
+- Some adapters omit `Set_FanExtend` from local replies. Without a recent matching cloud reading,
+  Home Assistant cannot distinguish speeds 1 and 2 or speeds 4 and 5.
+- Heat mode and five-speed commands from Home Assistant have not been verified on the test unit.
 
 ## Troubleshooting
 
