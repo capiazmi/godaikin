@@ -2,7 +2,7 @@
 
 # GO DAIKIN
 
-[![Validate](https://github.com/smurmann/godaikin/actions/workflows/validate.yml/badge.svg)](https://github.com/smurmann/godaikin/actions/workflows/validate.yml)
+[![Validate](https://github.com/capiazmi/godaikin/actions/workflows/validate.yml/badge.svg)](https://github.com/capiazmi/godaikin/actions/workflows/validate.yml)
 [![HACS](https://img.shields.io/badge/HACS-custom-41BDF5.svg)](https://hacs.xyz)
 
 Local-first Home Assistant integration for Daikin air conditioners that are normally driven by
@@ -13,6 +13,7 @@ phone is at home: UDP discovery on port 61244 and an AES-encrypted JSON channel 
 The GO DAIKIN sign-in retrieves the per-unit key during setup. Optional cloud polling adds sensor
 readings and can resolve the exact fan speed when the local adapter reports only a speed band.
 See the [changelog](CHANGELOG.md) for release history.
+This is a fork of [smurmann/godaikin](https://github.com/smurmann/godaikin), the original integration.
 [docs/PROTOCOL.md](docs/PROTOCOL.md) documents how the protocol was recovered from the app and
 which behaviour has been verified on real units.
 
@@ -126,7 +127,8 @@ How it is kept safe and cheap:
 - One cloud request returns every unit on the account, so entries on the same account share a
   single poll and a single session. Default interval 10 minutes, minimum 5: at most 288
   requests a day for the whole account, well under what the app itself generates.
-- During a cloud outage, cloud sensors and exact fan readback may be unavailable. Local control keeps working.
+- During a cloud outage, cloud sensors may be unavailable and the fan shows its last known speed while
+  the unit's primary fan code is unchanged. Local control keeps working.
 
 ## Data updates
 
@@ -193,7 +195,8 @@ automation:
 - Some adapters omit `Set_FanExtend` from local replies. Without a recent matching cloud reading,
   Home Assistant cannot distinguish speeds 1 and 2 or speeds 4 and 5. It keeps the last known
   speed, so a change between those pairs on the physical remote goes unnoticed.
-- Heat mode and five-speed commands from Home Assistant have not been verified on the test unit.
+- Heat mode has not been verified on real units. Of the five-speed commands, only `high` has been
+  confirmed end to end (set from Home Assistant, then read back from the cloud).
 
 ## Troubleshooting
 
