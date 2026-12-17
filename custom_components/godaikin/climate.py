@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from typing import Any
 
 from homeassistant.components.climate import ClimateEntity
@@ -79,6 +80,7 @@ class DaikinLocalClimate(DaikinLocalEntity, ClimateEntity):
         super().__init__(coordinator, entry.data[CONF_THING_NAME], "climate")
         self._caps: UnitCapabilities = resolve(entry)
         self._cloud = entry.runtime_data.cloud
+        self._last_fan_command_at = 0.0
         # Only advertise what the unit supports (detected from the cloud shadow, or set in options).
         self._attr_hvac_modes = [HVACMode.OFF, *(HVAC_FROM_MODE[m] for m in self._caps.hvac_modes)]
         self._attr_preset_modes = [PRESET_NONE, *self._caps.presets]
@@ -135,7 +137,10 @@ class DaikinLocalClimate(DaikinLocalEntity, ClimateEntity):
 
     @property
     def fan_mode(self) -> str | None:
-        return fan_level_from_state(self.state_doc, self._fan_table)
+        cloud_state = (
+            self._cloud.fresh_state(after=self._last_fan_command_at) if self._cloud is not None else None
+        )
+        return fan_level_from_state(self.state_doc, self._fan_table, cloud_state)
 
     @property
     def swing_mode(self) -> str | None:
@@ -178,6 +183,8 @@ class DaikinLocalClimate(DaikinLocalEntity, ClimateEntity):
 
     async def async_set_fan_mode(self, fan_mode: str) -> None:
         await self.coordinator.async_set(fan_payload(fan_mode, self._fan_table))
+        self._last_fan_command_at = time.monotonic()
+        self.async_write_ha_state()
 
     async def async_set_swing_mode(self, swing_mode: str) -> None:
         if swing_mode == SWING_VERTICAL:

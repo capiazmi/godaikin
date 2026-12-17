@@ -132,6 +132,12 @@ plenty for an aircon and gentle on the adapter). Commands are sent immediately a
 state is updated optimistically, then confirmed by the next poll. There is no push channel.
 Cloud sensors, when enabled, are read every 10 minutes by default (see above).
 
+For five-speed units, Home Assistant uses the optional cloud status to distinguish adjacent
+speeds when the local adapter omits `Set_FanExtend`. The cloud's primary fan code must
+agree with the local reading. If the exact speed is ambiguous, the current fan mode
+is unknown until a usable reading arrives. Fan commands still go directly to the unit.
+Changes made on the physical remote or in the Daikin app may take until the next cloud poll to appear.
+
 ## Automation examples
 
 Turn the unit off when a window stays open:
