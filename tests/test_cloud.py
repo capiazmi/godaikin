@@ -434,4 +434,16 @@ async def test_five_speed_shadow_sync_and_local_control(
     await hass.async_block_till_done()
     state = hass.states.get(entity_id)
     assert state.state == "cool"
-    assert state.attributes.get("fan_mode") is None
+    assert state.attributes["fan_mode"] == "medium_high"  # remembered from the command
+
+    mock_cloud_api.async_get_shadows.side_effect = None  # Back online: the remote chose speed 5.
+    freezer.tick(timedelta(minutes=11))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert hass.states.get(entity_id).attributes["fan_mode"] == "high"
+
+    mock_cloud_api.async_get_shadows.side_effect = CloudError("down")
+    freezer.tick(timedelta(minutes=11))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert hass.states.get(entity_id).attributes["fan_mode"] == "high"  # not the older command
